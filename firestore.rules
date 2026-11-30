@@ -1,0 +1,34 @@
+rules_version = '2';
+// Evil Chess · Cloud Firestore security rules.
+// Everyone signs in anonymously. Players can only edit their own profile and games they sit in.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /players/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 24));
+    }
+
+    match /games/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.moves.size() == 0;
+      allow update: if request.auth != null && (
+        // the two players
+        request.auth.uid == resource.data.seats.w || request.auth.uid == resource.data.seats.b
+        // the invited person: accept or decline
+        || request.auth.uid == resource.data.invitee
+        // anyone may take the free seat of an open challenge or invite link
+        || (resource.data.invitee == null && (resource.data.seats.w == null || resource.data.seats.b == null))
+      );
+      allow delete: if request.auth != null && request.auth.uid == resource.data.createdBy;
+    }
+
+    // short locks used while two people try to take the same seat
+    match /leases/{id} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

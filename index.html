@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evil Chess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="description" content="Evil Chess: play a friend on one screen, play online in a lobby with invitations, or play a bot.">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M2 12C10 1.5 30 1.5 38 12 30 22.5 10 22.5 2 12Z' fill='%231a1a1e' stroke='%23888' stroke-width='1.2'/%3E%3Ccircle cx='20' cy='12' r='6.6' fill='%23ff4d2e'/%3E%3Cellipse cx='20' cy='12' rx='1.5' ry='5.2' fill='%2309090b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="web">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gw" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#e9e9ec"/><stop offset=".38" stop-color="#ffffff"/><stop offset="1" stop-color="#a3a3ad"/></linearGradient>
+    <linearGradient id="gb" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#34343a"/><stop offset=".38" stop-color="#46464e"/><stop offset="1" stop-color="#0c0c0e"/></linearGradient>
+    <g id="base"><ellipse cx="50" cy="90" rx="31" ry="5" fill="#000" opacity=".38" stroke="none"/><rect x="21" y="78" width="58" height="10" rx="4"/><rect x="27" y="71" width="46" height="8.5" rx="3"/></g>
+    <symbol id="P-p" viewBox="0 0 100 100"><ellipse cx="50" cy="90" rx="27" ry="4.5" fill="#000" opacity=".38" stroke="none"/><rect x="25" y="78" width="50" height="10" rx="4"/><path d="M34 78C36 68 40 62 42 56H58C60 62 64 68 66 78Z"/><rect x="34" y="50" width="32" height="7" rx="3.5"/><circle cx="50" cy="37" r="12.5"/></symbol>
+    <symbol id="P-r" viewBox="0 0 100 100"><use href="#base"/><path d="M33 71 35.5 42H64.5L67 71Z"/><rect x="29" y="36" width="42" height="7" rx="2.5"/><path d="M29 36V17H38.5V24H45.5V17H54.5V24H61.5V17H71V36Z"/></symbol>
+    <symbol id="P-b" viewBox="0 0 100 100"><use href="#base"/><path d="M36 71C38 62 42 56 43 50H57C58 56 62 62 64 71Z"/><rect x="33" y="44.5" width="34" height="7" rx="3.5"/><path d="M50 15C62 23 67 33 62.5 41.5 59 45 41 45 37.5 41.5 33 33 38 23 50 15Z"/><path d="M56.5 24.5 47 34.5" fill="none" stroke-width="3.4" stroke-linecap="round"/><circle cx="50" cy="11" r="4.2"/></symbol>
+    <symbol id="P-n" viewBox="0 0 100 100"><use href="#base"/><path d="M71 71C74 56 73 40 65 28L61 11 54.5 21C44 21 33 29 25.5 41L21.5 49C21 55 25 58.5 30 58.5 35 58.5 39.5 56 44 52.5 42 60 35.5 64 34.5 71Z"/><circle cx="45.5" cy="33" r="2.8" fill="currentColor" stroke="none"/><path d="M63 33C67 44 67.5 56 65.5 67" fill="none" stroke-width="2" stroke-linecap="round" opacity=".55"/></symbol>
+    <symbol id="P-q" viewBox="0 0 100 100"><use href="#base"/><path d="M35 71C37 60 40 53 40.5 46H59.5C60 53 63 60 65 71Z"/><rect x="32.5" y="39.5" width="35" height="7" rx="3"/><path d="M33.5 40 24 18 35.5 29 37.5 12 45.5 27.5 50 9 54.5 27.5 62.5 12 64.5 29 76 18 66.5 40Z" stroke-linejoin="round"/><circle cx="24" cy="16.5" r="3.4"/><circle cx="37.5" cy="10.5" r="3.4"/><circle cx="50" cy="7.5" r="3.4"/><circle cx="62.5" cy="10.5" r="3.4"/><circle cx="76" cy="16.5" r="3.4"/></symbol>
+    <symbol id="P-k" viewBox="0 0 100 100"><use href="#base"/><path d="M35 71C37 60 40 53 41 47H59C60 53 63 60 65 71Z"/><rect x="32" y="40.5" width="36" height="7" rx="3"/><path d="M32.5 41C29.5 30 36 23.5 44 26 46.5 21.5 53.5 21.5 56 26 64 23.5 70.5 30 67.5 41Z"/><path d="M47 4H53V10H59V16H53V23H47V16H41V10H47Z" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <svg class="eye" id="eye" viewBox="0 0 40 24" aria-hidden="true">
+      <defs><clipPath id="eyeClip"><path d="M2 12C10 1.5 30 1.5 38 12 30 22.5 10 22.5 2 12Z"/></clipPath></defs>
+      <path class="sc" d="M2 12C10 1.5 30 1.5 38 12 30 22.5 10 22.5 2 12Z"/>
+      <g clip-path="url(#eyeClip)">
+        <g class="ir"><circle cx="20" cy="12" r="6.6"/><ellipse class="pu" cx="20" cy="12" rx="1.5" ry="5.2"/><circle class="gl" cx="22.6" cy="9.4" r="1.1"/></g>
+        <rect class="lid" x="0" y="0" width="40" height="24"/>
+      </g>
+    </svg>
+    <span>Evil Chess</span>
+  </div>
+  <div class="mode" role="group" aria-label="Game mode">
+    <button type="button" class="md" id="mLocal" aria-pressed="true">Same screen</button>
+    <button type="button" class="md" id="mBot" aria-pressed="false">vs Bot</button>
+    <button type="button" class="md" id="mOnline" aria-pressed="false">Lobby<i class="badge" id="mBadge" hidden></i></button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"><i></i><span id="statusText">White to move</span></div>
+  <div class="keys">
+    <button class="cmd" id="kFlip" type="button"><span>Flip</span><kbd>F</kbd></button>
+    <button class="cmd" id="kHint" type="button"><span>Hint</span><kbd>H</kbd></button>
+    <button class="cmd" id="kBack" type="button" aria-label="Previous move"><span>Review</span><kbd>←</kbd><kbd>→</kbd></button>
+  </div>
+</header>
+
+<main class="app" id="app">
+  <section class="panel a-clock" aria-label="Chess clock">
+    <div class="clock">
+      <div class="plg" aria-hidden="true">
+        <span class="slot"><span class="plunger" id="plW"></span></span><span></span><span class="slot"><span class="plunger" id="plB"></span></span>
+      </div>
+      <div class="faces">
+        <div class="face" id="fW"><small id="lW">White</small><span class="t" id="tW">5:00</span></div>
+        <button class="pause" id="pause" type="button" aria-label="Pause clock"><svg viewBox="0 0 16 16" id="pauseIco"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></button>
+        <div class="face" id="fB"><small id="lB">Black</small><span class="t" id="tB">5:00</span></div>
+      </div>
+    </div>
+    <div class="tcs" id="tcs" role="group" aria-label="Time control"></div>
+    <div class="botcfg" id="botCfg" hidden>
+      <div class="lrow"><span>Bot</span><div class="seg" id="bLvl"></div></div>
+      <div class="lrow"><span>You play</span><div class="seg" id="bCol"></div></div>
+    </div>
+    <div class="oninfo" id="onInfo" hidden><span id="onText"></span><button class="btn" id="toLobby" type="button">Lobby <svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></div>
+    <p class="note" id="tcNote">Minutes + increment seconds per move.</p>
+  </section>
+
+  <section class="panel a-set" aria-label="Board settings">
+    <div class="ph"><h2>Board</h2></div>
+    <div class="sws" id="sws"></div>
+    <p class="sub">Theme</p>
+    <div class="themes" id="themes" style="margin-top:0"></div>
+    <div class="mh"><span>Material balance</span><b id="mval">Even</b></div>
+    <div class="mg" id="mg" role="img" aria-label="Material balance after each move. Click to review that position."><svg id="mgs"></svg></div>
+  </section>
+
+  <section class="stage" aria-label="Board">
+    <div class="sw-wrap" id="wrap">
+      <div class="strip" data-side="b" id="sB"><span class="chip"><svg class="pb" viewBox="0 0 100 100"><use href="#P-k"/></svg></span><i class="here" id="hB" title="Online now"></i><input class="pname" id="nB" value="Player two" aria-label="Black player name" maxlength="18"><span class="caps" id="cB"></span><span class="turn">To move</span></div>
+      <div class="bez" id="bez">
+        <div class="board" id="board" aria-label="Chessboard" tabindex="0">
+          <div class="sqs" id="sqs"></div>
+          <div class="marks" id="marks"></div>
+          <div class="pcs" id="pcs"></div>
+          <svg class="arrows" id="arrows" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
+          <div class="flash" id="flash"></div>
+          <div class="layer promo" id="promo" hidden></div>
+          <div class="layer" id="pauseLayer" hidden><div class="paused"><svg width="34" height="34" viewBox="0 0 16 16" fill="#8f8f98"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg>Clock paused. Press play to continue.</div></div>
+          <div class="layer" id="over" hidden>
+            <div class="card">
+              <h3 class="gt" id="overTitle" data-text="CHECKMATE"><span>CHECKMATE</span></h3>
+              <p id="overSub">White wins</p>
+              <p class="lmsg" id="overNote"></p>
+              <div class="row"><button class="btn" id="reviewBtn" type="button">Review board</button><button class="btn shiny" id="rematch" type="button">Rematch <svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="strip" data-side="w" id="sW"><span class="chip"><svg class="pw" viewBox="0 0 100 100"><use href="#P-k"/></svg></span><i class="here" id="hW" title="Online now"></i><input class="pname" id="nW" value="Player one" aria-label="White player name" maxlength="18"><span class="caps" id="cW"></span><span class="turn">To move</span></div>
+    </div>
+  </section>
+
+  <section class="panel a-moves" aria-label="Moves">
+    <div class="ph"><h2>Moves</h2><span class="note mono" id="plyNote" style="margin:0"></span></div>
+    <div class="reveal" id="reveal">
+      <div class="ebar" aria-hidden="true"><i id="ebar"></i></div><span class="ev" id="ev">+0.0</span>
+      <div class="mask" aria-hidden="true">•••• •••• <span>Evaluation hidden</span></div>
+      <button class="rv" id="rv" type="button" aria-pressed="false" aria-label="Reveal evaluation"><svg viewBox="0 0 16 16" id="rvIco"><path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z"/><circle cx="8" cy="8" r="2"/></svg></button>
+    </div>
+    <ol class="mlist" id="mlist"></ol>
+    <div class="res" id="res"></div>
+    <div class="nav">
+      <button class="btn" id="nFirst" type="button" aria-label="First position"><svg viewBox="0 0 16 16"><path d="M3 3v10M12 3 7 8l5 5"/></svg></button>
+      <button class="btn" id="nPrev" type="button" aria-label="Previous move"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+      <button class="btn" id="nNext" type="button" aria-label="Next move"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+      <button class="btn" id="nLast" type="button" aria-label="Live position"><svg viewBox="0 0 16 16"><path d="M13 3v10M4 3l5 5-5 5"/></svg></button>
+    </div>
+    <p class="note" id="sampleNote">Sample game loaded: Giuoco Piano, 12 moves in.</p>
+  </section>
+
+  <section class="panel a-act" aria-label="Game actions">
+    <div class="grid3">
+      <button class="btn doubt" id="undo" type="button" data-l="0"><span class="t">Take back</span></button>
+      <button class="btn gbtn" id="flipBtn" type="button" data-text="FLIP"><span>FLIP</span><i class="scan"></i></button>
+      <button class="btn cool" id="hint" type="button"><span class="t">Hint</span></button>
+    </div>
+    <div class="grid3">
+      <div class="morph" id="draw">
+        <button class="btn m0" id="drawBtn" type="button" style="box-shadow:none;background:none">Offer draw</button>
+        <div class="mq"><b id="drawQ">Black: accept?</b><button id="drawYes" type="button" aria-label="Accept draw"><svg viewBox="0 0 16 16"><path d="m3 8.5 3 3 7-7"/></svg></button><button id="drawNo" type="button" aria-label="Decline draw"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+      </div>
+      <div class="cpw"><span class="fly" id="flyPgn"></span><button class="btn" id="cpPgn" type="button"><svg viewBox="0 0 16 16" class="ico"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg><span class="t">PGN</span></button></div>
+      <div class="cpw"><span class="fly" id="flyFen"></span><button class="btn" id="cpFen" type="button"><svg viewBox="0 0 16 16" class="ico"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg><span class="t">FEN</span></button></div>
+    </div>
+    <button class="btn hold" id="resign" type="button"><span class="fill"></span><span class="lbl">Hold to resign</span></button>
+    <div class="slide" id="slide" role="slider" tabindex="0" aria-label="Slide to detonate the board and start a new game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="fuse"></div>
+      <div class="lbl"><span id="slideLbl">Slide to detonate · new game</span></div>
+      <div class="knob"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg></div>
+    </div>
+  </section>
+</main>
+<main class="lv" id="lv" hidden>
+  <section class="lhero" aria-label="Lobby">
+    <svg class="eye big" viewBox="0 0 40 24" aria-hidden="true">
+      <defs><clipPath id="eyeClip2"><path d="M2 12C10 1.5 30 1.5 38 12 30 22.5 10 22.5 2 12Z"/></clipPath></defs>
+      <path class="sc" d="M2 12C10 1.5 30 1.5 38 12 30 22.5 10 22.5 2 12Z"/>
+      <g clip-path="url(#eyeClip2)">
+        <g class="ir"><circle cx="20" cy="12" r="6.6"/><ellipse class="pu" cx="20" cy="12" rx="1.5" ry="5.2"/><circle class="gl" cx="22.6" cy="9.4" r="1.1"/></g>
+        <rect class="lid" x="0" y="0" width="40" height="24"/>
+      </g>
+    </svg>
+    <div class="lht"><h1>Lobby</h1><p id="lvCount">Checking who is here…</p></div>
+    <button type="button" class="me" id="meCard" title="Change your name"><span class="av" id="meAv"></span><span><b id="meName">You</b><small id="meSub">In the lobby</small></span></button>
+    <form class="nameform" id="nameForm" hidden><label for="nameIn">Your name</label><input id="nameIn" maxlength="24" autocomplete="nickname" placeholder="How others see you"><button class="btn shiny sm" type="submit">Save</button></form>
+    <button class="btn shiny" id="lvBack" type="button" hidden>Back to your game <svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
+  </section>
+  <section class="panel l-inv" aria-label="Invitations">
+    <div class="ph"><h2>Invitations</h2><span class="note" id="invCount" style="margin:0"></span></div>
+    <div class="rows" id="lvIn"></div>
+  </section>
+  <section class="panel l-new" aria-label="New game">
+    <div class="ph"><h2>New game</h2></div>
+    <div class="lrow"><span>Time</span><div class="seg" id="lTc"></div></div>
+    <div class="lrow"><span>Play as</span><div class="seg" id="lCol"></div></div>
+    <button class="btn shiny wide" id="lCreate" type="button">Post open challenge</button>
+    <p class="note">Anyone in the lobby can take an open challenge.</p>
+    <button class="btn wide" id="lLink" type="button" hidden>Copy invite link</button>
+    <p class="sub">Invite a colleague</p>
+    <input class="search" id="lvSearch" type="search" placeholder="Search by name" autocomplete="off" aria-label="Search colleagues by name">
+    <div class="rows" id="lvFound" style="margin-top:8px"></div>
+    <p class="note" id="srchNote"></p>
+    <p class="lmsg" id="lMsg"></p>
+  </section>
+  <section class="panel l-ppl" aria-label="People here now">
+    <div class="ph"><h2>Here now</h2><span class="note" id="pplCount" style="margin:0"></span></div>
+    <div class="rows" id="lvPeople"></div>
+  </section>
+  <section class="panel l-games" aria-label="Games">
+    <div class="ph"><h2>Games</h2></div>
+    <div id="lvGames"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script>window.EVIL_HOST = 'web'; window.EVIL_BOT_WORKER = 'js/bot-worker.js';</script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+<script type="module" src="js/firebase-platform.js"></script>
+</body>
+</html>
