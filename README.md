@@ -46,7 +46,7 @@
 С Firebase лобито показва кой е онлайн, позволява покани по име, открити предизвикателства и история. Без Firebase се ползва игра чрез линк (описана по-горе).
 
 1. Отворете [console.firebase.google.com](https://console.firebase.google.com) и натиснете **Create a project**. Google Analytics не е нужен.
-2. **Вход за играчите:** в менюто изберете **Build → Authentication → Get started**. В раздела **Sign-in method** включете **Email/Password** (за акаунти) и **Anonymous** (за бутона „Continue as guest“) и запазете.
+2. **Вход за играчите:** в менюто изберете **Build → Authentication → Get started**. В раздела **Sign-in method** включете **Anonymous** и запазете.
 3. **Разрешен домейн:** в **Authentication → Settings → Authorized domains** натиснете **Add domain** и добавете `ВАШИЯТ-АКАУНТ.github.io`.
 4. **База данни:** изберете **Build → Firestore Database → Create database**. Изберете локация (например в Европа) и **production mode**.
 5. **Правила за достъп:** в **Firestore Database → Rules** изтрийте текста, поставете съдържанието на файла `firestore.rules` от тази папка и натиснете **Publish**.

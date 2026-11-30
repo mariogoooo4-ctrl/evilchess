@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<meta name="description" content="Evil Chess: play online with an account, or play against the bot.">
+<meta name="description" content="Evil Chess: play a friend on one screen, play online in a lobby with invitations, or play a bot.">
 <meta name="theme-color" content="#09090b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M2 12C10 1.5 30 1.5 38 12 30 22.5 10 22.5 2 12Z' fill='%231a1a1e' stroke='%23888' stroke-width='1.2'/%3E%3Ccircle cx='20' cy='12' r='6.6' fill='%23ff4d2e'/%3E%3Cellipse cx='20' cy='12' rx='1.5' ry='5.2' fill='%2309090b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
@@ -40,7 +40,8 @@
     <span>Evil Chess</span>
   </div>
   <div class="mode" role="group" aria-label="Game mode">
-    <button type="button" class="md" id="mBot" aria-pressed="true">vs Bot</button>
+    <button type="button" class="md" id="mLocal" aria-pressed="true">Same screen</button>
+    <button type="button" class="md" id="mBot" aria-pressed="false">vs Bot</button>
     <button type="button" class="md" id="mOnline" aria-pressed="false">Lobby<i class="badge" id="mBadge" hidden></i></button>
   </div>
   <div class="status" id="status" role="status" aria-live="polite"><i></i><span id="statusText">White to move</span></div>
@@ -49,10 +50,6 @@
     <button class="cmd" id="kHint" type="button"><span>Hint</span><kbd>H</kbd></button>
     <button class="cmd" id="kBack" type="button" aria-label="Previous move"><span>Review</span><kbd>←</kbd><kbd>→</kbd></button>
   </div>
-  <button type="button" class="kUser" id="kUser" hidden title="Sign out">
-    <span class="kav" id="kUserAv" style="background:#3f3f46"></span>
-    <span id="kUserName">Account</span>
-  </button>
 </header>
 
 <main class="app" id="app">
@@ -175,33 +172,15 @@
     <div class="lrow"><span>Time</span><div class="seg" id="lTc"></div></div>
     <div class="lrow"><span>Play as</span><div class="seg" id="lCol"></div></div>
     <div class="fb-only">
-      <button class="btn shiny wide big" id="lQuick" type="button">Play random opponent</button>
-      <div class="lsearching" id="lSearching" hidden>
-        <span class="spin" aria-hidden="true"></span>
-        <span class="rt"><b>Searching…</b><small id="lSearchSub">5+3 · 0:00</small></span>
-        <button class="btn sm" id="lQuickCancel" type="button">Cancel</button>
-      </div>
-    </div>
-    <button class="btn wide" id="lLink" type="button" hidden>Invite a friend</button>
-    <div class="lshare" id="lShare" hidden>
-      <p class="lshare-h">Send this to your friend</p>
-      <div class="lcode"><span id="lShareCode" aria-label="Game code"></span><button class="btn sm" id="lCopyCode" type="button">Copy code</button></div>
-      <div class="lshare-acts">
-        <button class="btn sm shiny" id="lCopyLink" type="button">Copy link</button>
-        <button class="btn sm" id="lNative" type="button" hidden>Share…</button>
-        <button class="btn sm" id="lShareCancel" type="button">Cancel</button>
-      </div>
-      <p class="note" id="lShareNote">Waiting for your friend. The game starts by itself when they join with the link or code.</p>
-    </div>
-    <p class="note p2p-only">Send the link to your opponent. Your two browsers connect directly, so keep this page open until they join.</p>
-    <div class="fb-only">
-      <button class="btn wide" id="lCreate" type="button">Post open challenge</button>
+      <button class="btn shiny wide" id="lCreate" type="button">Post open challenge</button>
       <p class="note">Anyone in the lobby can take an open challenge.</p>
     </div>
+    <button class="btn wide" id="lLink" type="button" hidden>Copy invite link</button>
+    <p class="note p2p-only">Send the link to your opponent. Your two browsers connect directly, so keep this page open until they join.</p>
     <form class="codeform web-only" id="codeForm"><input class="search" id="codeIn" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Got a game code?" aria-label="Game code"><button class="btn" type="submit">Join</button></form>
     <div class="fb-only">
-      <p class="sub">Invite a player</p>
-      <input class="search" id="lvSearch" type="search" placeholder="Search by name" autocomplete="off" aria-label="Search players by name">
+      <p class="sub">Invite a colleague</p>
+      <input class="search" id="lvSearch" type="search" placeholder="Search by name" autocomplete="off" aria-label="Search colleagues by name">
       <div class="rows" id="lvFound" style="margin-top:8px"></div>
       <p class="note" id="srchNote"></p>
     </div>
@@ -218,47 +197,6 @@
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-
-<!-- Auth overlay — shown until user is signed in -->
-<div id="authOverlay" class="auth-overlay" hidden>
-  <div class="auth-card">
-    <svg class="eye big" viewBox="0 0 40 24" aria-hidden="true">
-      <defs><clipPath id="eyeClip3"><path d="M2 12C10 1.5 30 1.5 38 12 30 22.5 10 22.5 2 12Z"/></clipPath></defs>
-      <path class="sc" d="M2 12C10 1.5 30 1.5 38 12 30 22.5 10 22.5 2 12Z"/>
-      <g clip-path="url(#eyeClip3)">
-        <g class="ir"><circle cx="20" cy="12" r="6.6"/><ellipse class="pu" cx="20" cy="12" rx="1.5" ry="5.2"/><circle class="gl" cx="22.6" cy="9.4" r="1.1"/></g>
-        <rect class="lid" x="0" y="0" width="40" height="24"/>
-      </g>
-    </svg>
-    <h2>Evil Chess</h2>
-    <div class="auth-tabs" role="tablist">
-      <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true">Login</button>
-      <button type="button" class="auth-tab" id="tabRegister" role="tab" aria-selected="false">Register</button>
-    </div>
-    <form id="authForm" class="auth-fields" autocomplete="on" novalidate>
-      <div class="auth-field" id="nameField" hidden>
-        <input type="text" id="authName" placeholder="Your name" autocomplete="nickname" maxlength="24">
-      </div>
-      <div class="auth-field">
-        <input type="email" id="authEmail" placeholder="Email" autocomplete="email" required>
-      </div>
-      <div class="auth-field">
-        <input type="password" id="authPass" placeholder="Password" autocomplete="current-password" required minlength="6">
-      </div>
-      <label class="auth-remember" id="rememberRow">
-        <input type="checkbox" id="authRemember" checked>
-        <span class="auth-check"></span>
-        <span>Remember me</span>
-      </label>
-      <p class="auth-err" id="authErr" aria-live="polite"></p>
-      <button type="submit" class="btn shiny wide" id="authSubmit">Login</button>
-    </form>
-    <div class="auth-or"><span>or</span></div>
-    <button type="button" class="btn auth-guest" id="authGuest">Continue as guest</button>
-    <p class="auth-footer" id="authFooter">No account yet? <button type="button" id="authSwitch" class="auth-switch-btn">Register</button></p>
-  </div>
-</div>
-
 <script>window.EVIL_HOST = 'web'; window.EVIL_BOT_WORKER = 'js/bot-worker.js';</script>
 <script src="js/engine.js"></script>
 <script src="js/app.js"></script>

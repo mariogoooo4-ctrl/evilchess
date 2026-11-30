@@ -1,15 +1,15 @@
 /*
  * Evil Chess · online layer for GitHub Pages.
- * Uses Firebase Authentication (email/password) + Cloud Firestore.
- * Without Firebase settings in firebase-config.js: peer-to-peer via invite link.
+ * Gives the game the same small interface it uses inside Claude (db / user / room).
+ * With Firebase settings in firebase-config.js: full lobby (anonymous sign-in + Cloud Firestore).
+ * Without them: peer-to-peer games by invite link (see p2p-platform.js).
  */
 import { firebaseConfig } from '../firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0';
 const NAME_KEY = 'evilchess.name';
-const GUEST_KEY = 'evilchess.guest';
-const BEAT_MS = 90000;
-const FRESH_MS = 200000;
+const BEAT_MS = 90000;      // presence heartbeat
+const FRESH_MS = 200000;    // "here now" window
 const PALETTE = ['#c2410c', '#2563eb', '#7c3aed', '#0f766e', '#be123c', '#a16207', '#4338ca', '#15803d', '#9d174d', '#0369a1'];
 
 const configured = !!(firebaseConfig && firebaseConfig.apiKey && !/PASTE|YOUR_/i.test(firebaseConfig.apiKey) && firebaseConfig.projectId);
@@ -20,118 +20,14 @@ const mapErr = e => {
   return { code: /permission|unauthenticated|invalid|failed-precondition/.test(c) ? 'invalid_argument' : /resource-exhausted/.test(c) ? 'quota_exceeded' : 'unavailable', message: (e && e.message) || String(e) };
 };
 
-// Human-readable Firebase auth error messages
-function authErrMsg(err) {
-  const c = (err && err.code) || '';
-  if (c === 'auth/email-already-in-use') return 'This email is already registered. Try logging in.';
-  if (c === 'auth/invalid-email') return 'Please enter a valid email address.';
-  if (c === 'auth/weak-password') return 'Password must be at least 6 characters.';
-  if (c === 'auth/user-not-found' || c === 'auth/wrong-password' || c === 'auth/invalid-credential') return 'Incorrect email or password.';
-  if (c === 'auth/too-many-requests') return 'Too many attempts. Please try again later.';
-  if (c === 'auth/network-request-failed') return 'Network error. Check your connection.';
-  if (c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation') return 'This sign-in method is turned off. Enable it in Firebase → Authentication → Sign-in method.';
-  if (c === 'auth/unauthorized-domain') return 'This website is not in Firebase → Authentication → Settings → Authorized domains.';
-  if (c === 'auth/api-key-not-valid' || /api-key-not-valid/.test(c)) return 'The Firebase settings in firebase-config.js are not valid.';
-  if (c === 'setup/no-firebase') return 'Accounts are not set up yet: add your Firebase settings to firebase-config.js. You can still continue as a guest.';
-  return (err && err.message) ? err.message.replace(/^Firebase:\s*/i, '').replace(/\s*\(auth\/[^)]+\)\.?$/, '') : 'Something went wrong. Please try again.';
-}
-
 let resolveReady;
 const ready = new Promise(r => { resolveReady = r; });
-const api = { configured, kind: configured ? 'firebase' : 'p2p', use: async name => { const ctx = await ready; return ctx ? ctx[name] || null : null; }, setName: async () => {}, signOut: async () => {} };
+const api = { configured, kind: configured ? 'firebase' : 'p2p', use: async name => { const ctx = await ready; return ctx ? ctx[name] || null : null; }, setName: async () => {} };
 window.evilPlatform = api;
 
-const ls = {
-  get: k => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} },
-  del: k => { try { localStorage.removeItem(k); } catch (_) {} },
-};
-
 if (configured) boot().catch(err => { console.warn('[Evil Chess] online play unavailable:', err); resolveReady(null); });
-else {
-  // Without Firebase there are no accounts: the form explains that, and guests play peer-to-peer.
-  if (!ls.get(GUEST_KEY)) {
-    const noAccounts = async () => { throw { code: 'setup/no-firebase' }; };
-    showAuth({ login: noAccounts, register: noAccounts, guest: async () => { ls.set(GUEST_KEY, '1'); } });
-  }
-  import('./p2p-platform.js').then(m => m.start(api)).then(resolveReady).catch(err => { console.warn('[Evil Chess] online play unavailable:', err); resolveReady(null); });
-}
-
-// ---- auth UI helpers ----
-// Shows the login / register / guest screen. Each handler returns a promise; the screen closes when one succeeds.
-function showAuth({ login, register, guest }) {
-  const $ = id => document.getElementById(id);
-  const overlay = $('authOverlay'), form = $('authForm'), errEl = $('authErr');
-  const emailIn = $('authEmail'), passIn = $('authPass'), nameIn = $('authName');
-  const submitBtn = $('authSubmit'), guestBtn = $('authGuest');
-  const tabLogin = $('tabLogin'), tabRegister = $('tabRegister');
-  const rememberRow = $('rememberRow'), rememberChk = $('authRemember'), footer = $('authFooter');
-  const GUEST_LABEL = 'Continue as guest';
-  let isRegister = false, busy = false;
-
-  const idleLabel = () => (isRegister ? 'Create account' : 'Login');
-  function switchMode(reg) {
-    if (busy) return;
-    isRegister = reg;
-    tabLogin.classList.toggle('active', !reg);
-    tabRegister.classList.toggle('active', reg);
-    tabLogin.setAttribute('aria-selected', String(!reg));
-    tabRegister.setAttribute('aria-selected', String(reg));
-    $('nameField').hidden = !reg;
-    rememberRow.hidden = reg;
-    submitBtn.textContent = idleLabel();
-    passIn.autocomplete = reg ? 'new-password' : 'current-password';
-    footer.innerHTML = reg
-      ? 'Already have an account? <button type="button" id="authSwitch" class="auth-switch-btn">Login</button>'
-      : 'No account yet? <button type="button" id="authSwitch" class="auth-switch-btn">Register</button>';
-    $('authSwitch').onclick = () => switchMode(!isRegister);
-    errEl.textContent = '';
-    (reg ? nameIn : emailIn).focus();
-  }
-  tabLogin.onclick = () => switchMode(false);
-  tabRegister.onclick = () => switchMode(true);
-  $('authSwitch').onclick = () => switchMode(!isRegister);
-
-  function setBusy(on, btn, label) {
-    busy = on;
-    for (const el of [submitBtn, guestBtn, emailIn, passIn, nameIn, rememberChk]) el.disabled = on;
-    btn.textContent = label;
-  }
-
-  overlay.hidden = false;
-  emailIn.focus();
-
-  return new Promise(resolve => {
-    async function run(task, btn, busyLabel, idle) {
-      errEl.textContent = '';
-      setBusy(true, btn, busyLabel);
-      try {
-        const result = await task();
-        overlay.hidden = true;
-        resolve(result);
-      } catch (err) {
-        errEl.textContent = authErrMsg(err);
-      } finally {
-        setBusy(false, btn, idle());
-      }
-    }
-
-    form.onsubmit = e => {
-      e.preventDefault();
-      if (busy) return;
-      const email = emailIn.value.trim();
-      const pass = passIn.value;
-      const name = nameIn.value.replace(/\s+/g, ' ').trim().slice(0, 24);
-      if (isRegister && !name) { errEl.textContent = 'Please enter your name.'; nameIn.focus(); return; }
-      if (!email) { errEl.textContent = 'Please enter your email.'; emailIn.focus(); return; }
-      if (!pass) { errEl.textContent = 'Please enter your password.'; passIn.focus(); return; }
-      if (isRegister && pass.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; passIn.focus(); return; }
-      if (isRegister) run(() => register(name, email, pass), submitBtn, 'Creating account…', idleLabel);
-      else run(() => login(email, pass, rememberChk.checked), submitBtn, 'Logging in…', idleLabel);
-    };
-    guestBtn.onclick = () => { if (!busy) run(guest, guestBtn, 'Starting…', () => GUEST_LABEL); };
-  });
-}
+// No Firebase settings: play online peer-to-peer by invite link, nothing to set up.
+else import('./p2p-platform.js').then(m => m.start(api)).then(resolveReady).catch(err => { console.warn('[Evil Chess] online play unavailable:', err); resolveReady(null); });
 
 async function boot() {
   const [{ initializeApp }, auth, fs] = await Promise.all([
@@ -140,76 +36,26 @@ async function boot() {
   const app = initializeApp(firebaseConfig);
   const db = fs.initializeFirestore(app, { ignoreUndefinedProperties: true });
   const au = auth.getAuth(app);
-
-  // Restore the saved session; with none, ask the person to log in, register or continue as a guest.
   const user = await new Promise((res, rej) => {
-    const stop = auth.onAuthStateChanged(au, u => {
-      stop();
-      if (u) return res(u);
-      showAuth({
-        login: async (email, pass, remember) => {
-          await auth.setPersistence(au, remember ? auth.browserLocalPersistence : auth.browserSessionPersistence);
-          return (await auth.signInWithEmailAndPassword(au, email, pass)).user;
-        },
-        register: async (name, email, pass) => {
-          await auth.setPersistence(au, auth.browserLocalPersistence);
-          const { user: u2 } = await auth.createUserWithEmailAndPassword(au, email, pass);
-          ls.set(NAME_KEY, name);
-          await auth.updateProfile(u2, { displayName: name }).catch(() => {});
-          return u2;
-        },
-        guest: async () => (await auth.signInAnonymously(au)).user,
-      }).then(res);
-    }, rej);
+    const stop = auth.onAuthStateChanged(au, u => { if (u) { stop(); res(u); } }, rej);
+    auth.signInAnonymously(au).catch(rej);
   });
-
   const uid = user.uid;
-  const isGuest = user.isAnonymous;
-
-  // An account's name follows it across devices; a guest gets a placeholder they can change in the lobby.
-  if (!isGuest && user.displayName) ls.set(NAME_KEY, user.displayName.slice(0, 24));
-  else if (!myName()) ls.set(NAME_KEY, isGuest ? 'Guest ' + uid.slice(0, 4).toUpperCase() : (user.email || '').split('@')[0].slice(0, 24));
-
-  const kUser = document.getElementById('kUser');
-  const kUserName = document.getElementById('kUserName');
-  const kUserAv = document.getElementById('kUserAv');
-  const paintUser = () => {
-    const n = myName() || 'Player';
-    kUserName.textContent = n.slice(0, 14) + (n.length > 14 ? '…' : '');
-    kUserAv.textContent = n.slice(0, 1).toUpperCase();
-    kUserAv.style.background = colorFor(uid);
-  };
-  const leave = async () => {
-    ls.del(NAME_KEY);
-    try { await auth.signOut(au); } catch (_) {}
-    location.reload();
-  };
-  kUser.hidden = false;
-  kUser.title = isGuest ? 'Log in or create an account' : 'Sign out';
-  paintUser();
-  kUser.addEventListener('click', () => {
-    if (confirm(isGuest ? 'Leave guest mode to log in or create an account?' : 'Sign out?')) leave();
-  });
 
   // ---------- db: documents and queries ----------
-  // Firestore rejects arrays inside arrays (the game stores clocks as [[w, b], ...]), so inner arrays are saved as { __a: [...] }.
-  const enc = v => Array.isArray(v) ? v.map(x => (Array.isArray(x) ? { __a: enc(x) } : enc(x)))
-    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) : v;
-  const dec = v => Array.isArray(v) ? v.map(dec)
-    : v && typeof v === 'object' ? (Array.isArray(v.__a) && Object.keys(v).length === 1 ? dec(v.__a) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dec(x)]))) : v;
-  const toSnap = s => ({ id: s.id, exists: s.exists(), data: () => (s.exists() ? dec(s.data()) : undefined),
+  const toSnap = s => ({ id: s.id, exists: s.exists(), data: () => (s.exists() ? s.data() : undefined),
     metadata: { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites } });
   const qsnap = s => ({ docs: s.docs.map(toSnap), size: s.size, empty: s.empty, docChanges: () => [],
     metadata: { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites } });
-  const wrap = f => Promise.resolve().then(f).catch(e => { throw mapErr(e); });
+  const wrap = p => p.catch(e => { throw mapErr(e); });
   function docRef(path) {
     const r = fs.doc(db, path);
     return {
       id: r.id, path,
-      get: () => wrap(() => fs.getDoc(r)).then(toSnap),
-      set: d => wrap(() => fs.setDoc(r, enc(d))),
-      update: d => wrap(() => fs.setDoc(r, enc(d), { merge: true })),
-      delete: () => wrap(() => fs.deleteDoc(r)),
+      get: () => wrap(fs.getDoc(r)).then(toSnap),
+      set: d => wrap(fs.setDoc(r, d)),
+      update: d => wrap(fs.setDoc(r, d, { merge: true })),   // deep merge, like the Claude store
+      delete: () => wrap(fs.deleteDoc(r)),
       acquire: async ({ holder, ttlMs = 30000 }) => {
         const lr = fs.doc(db, 'leases', path.replace(/\//g, '__'));
         try {
@@ -231,7 +77,7 @@ async function boot() {
       where: (f, op, v) => query(path, [...cons, fs.where(f, op, v)]),
       orderBy: (f, d) => query(path, [...cons, fs.orderBy(f, d || 'asc')]),
       limit: n => query(path, [...cons, fs.limit(n)]),
-      get: () => wrap(() => fs.getDocs(q())).then(qsnap),
+      get: () => wrap(fs.getDocs(q())).then(qsnap),
       onSnapshot: (next, err) => fs.onSnapshot(q(), s => next(qsnap(s)), e => err && err(mapErr(e))),
     };
   }
@@ -239,10 +85,9 @@ async function boot() {
   const dbApi = { doc: docRef, collection: colRef };
 
   // ---------- players: names + presence ----------
-  const cache = new Map();
+  const cache = new Map();   // uid -> player doc
   const meRef = fs.doc(db, 'players', uid);
   const state = { where: 'local', game: null };
-
   const beat = () => fs.setDoc(meRef, { name: myName(), where: state.where, game: state.game, lastSeen: Date.now() }, { merge: true }).catch(() => {});
   beat();
   setInterval(() => { if (document.visibilityState === 'visible') beat(); }, BEAT_MS);
@@ -280,6 +125,7 @@ async function boot() {
     },
   };
 
+  // Presence: listen to fresh players only while the lobby is open (keeps Firestore reads low).
   const lobbyFns = [], rooms = new Set();
   let docs = [], stopLobby = null, stopGame = null;
   const peersOf = list => list.filter(p => Date.now() - (p.lastSeen || 0) < FRESH_MS).map(p => ({
@@ -312,7 +158,7 @@ async function boot() {
       syncListeners(); await beat();
     },
     onPeers: fn => { lobbyFns.push(fn); emitLobby(); return () => { const i = lobbyFns.indexOf(fn); if (i >= 0) lobbyFns.splice(i, 1); }; },
-    on: () => () => {},
+    on: () => () => {},            // Firestore listeners already deliver changes live
     emit: async () => {},
     peers: () => peersOf(docs),
     connected: () => true,
@@ -333,13 +179,8 @@ async function boot() {
 
   api.setName = async n => {
     n = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 24);
-    ls.set(NAME_KEY, n);
-    paintUser();
-    if (!isGuest) auth.updateProfile(user, { displayName: n }).catch(() => {});
+    try { localStorage.setItem(NAME_KEY, n); } catch (_) { /* private mode */ }
     await fs.setDoc(meRef, { name: n, lastSeen: Date.now() }, { merge: true });
   };
-
-  api.signOut = leave;
-
   resolveReady({ db: dbApi, user: userApi, room: roomApi });
 }

@@ -1,6 +1,6 @@
 rules_version = '2';
 // Evil Chess · Cloud Firestore security rules.
-// Players sign in with email/password. Players can only edit their own profile and games they sit in.
+// Everyone signs in anonymously. Players can only edit their own profile and games they sit in.
 service cloud.firestore {
   match /databases/{database}/documents {
 
