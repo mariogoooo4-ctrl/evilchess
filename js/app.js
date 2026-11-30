@@ -11,7 +11,7 @@
   const THEMES = [['obsidian', 'Obsidian', '#45454c', '#2a2a2f'], ['bone', 'Bone', '#d9d5cf', '#8c857c'], ['dither', 'Dither', '#4b4b52', '#202024']];
   const S = { sound: true, hints: true, coords: true, autoflip: false };
   let G = null, theme = 'obsidian', flipped = false, nextTc = null, busy = false;
-  let mode = 'local', GL = null, GO = null, localNames = ['Player one', 'Player two'], localFlip = false, touched = false;
+  let mode = 'bot', GL = null, GO = null, localNames = ['Player one', 'Player two'], localFlip = false, touched = false;
   const NET = { ok: false, db: null, user: null, room: null, me: null, canWrite: null, code: null, ref: null, data: null, unsub: null,
     my: null, games: [], names: {}, groom: null, peersBy: new Set(), loadT: 0, first: true, flagSent: false, err: '', lobbySeen: false };
   const isOnline = () => mode === 'online';
@@ -64,7 +64,6 @@
     sound(st.over && st.reason === 'checkmate' ? 'cap' : C.inCheck(n) ? 'check' : m.captured ? 'cap' : 'move');
     render({ move: m, ash: true });
     if (st.over) end(st.result, st.reason, st.winner || null);
-    else if (S.autoflip && mode === 'local') setTimeout(() => setFlip(live().turn === 'b'), 420);
     if (isOnline() && !opt.remote) pushMove();
     if (isBot() && !opt.bot && !st.over) scheduleBot();
   }
@@ -98,7 +97,6 @@
     hideOver();
     render({});
     sound('move');
-    if (S.autoflip && mode === 'local') setFlip(live().turn === 'b');
   }
 
   function flag(side) {
@@ -1270,20 +1268,14 @@
     if (m === mode) { if (m === 'online') showLobby(!lobbyOpen || !NET.code ? true : false); return; }
     if (m === 'online' && !NET.ok) return;
     cancelPromo(); sel = -1; hint = null; hideOver(); drawOffer();
-    if (mode === 'local') { GL = G; localNames = [$('nW').value, $('nB').value]; localFlip = flipped; }
     if (mode === 'bot') { GB = G; cancelBot(); }
     mode = m;
-    $('mLocal').setAttribute('aria-pressed', m === 'local');
     $('mBot').setAttribute('aria-pressed', m === 'bot');
     $('mOnline').setAttribute('aria-pressed', m === 'online');
     document.body.classList.toggle('online', m === 'online');
     document.body.classList.toggle('bot', m === 'bot');
     for (const i of ['nW', 'nB']) $(i).readOnly = m === 'online';
-    if (m === 'local') {
-      G = GL; $('nW').value = localNames[0]; $('nB').value = localNames[1];
-      showLobby(false); setFlipQuiet(localFlip); render({}); if (G.result) showOver();
-      where('local');
-    } else if (m === 'bot') {
+    if (m === 'bot') {
       showLobby(false);
       if (GB) { G = GB; applyBotNames(); setFlipQuiet(BOT.human === 'b'); render({}); if (G.result) showOver(); scheduleBot(); }
       else startBotGame('∞');
@@ -1462,7 +1454,6 @@
     if (pendingJoin) { const c = pendingJoin; pendingJoin = null; joinGame(c); }
   });
   $('lvBack').addEventListener('click', () => showLobby(false));
-  $('mLocal').addEventListener('click', () => setMode('local'));
   $('mBot').addEventListener('click', () => setMode('bot'));
   $('mOnline').addEventListener('click', () => setMode('online'));
   $('toLobby').addEventListener('click', () => showLobby(true));
@@ -1710,9 +1701,9 @@
 
   // ---------------- boot ----------------
   function snapshot() {
-    const g = mode === 'local' ? G : GL;
-    return { tc: g.tc, uci: g.moves.map(x => x.uci), clock: g.clock, result: g.result, S: { ...S }, theme, flipped: mode === 'local' ? flipped : localFlip,
-      names: mode === 'local' ? [$('nW').value, $('nB').value] : localNames, sample: !$('sampleNote').hidden };
+    const g = GL || G;
+    return { tc: g.tc, uci: g.moves.map(x => x.uci), clock: g.clock, result: g.result, S: { ...S }, theme, flipped: localFlip,
+      names: localNames, sample: !$('sampleNote').hidden };
   }
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(snapshot); } catch (_) {}
   function start(d) {
