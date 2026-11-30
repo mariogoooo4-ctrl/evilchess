@@ -192,19 +192,24 @@ async function boot() {
   });
 
   // ---------- db: documents and queries ----------
-  const toSnap = s => ({ id: s.id, exists: s.exists(), data: () => (s.exists() ? s.data() : undefined),
+  // Firestore rejects arrays inside arrays (the game stores clocks as [[w, b], ...]), so inner arrays are saved as { __a: [...] }.
+  const enc = v => Array.isArray(v) ? v.map(x => (Array.isArray(x) ? { __a: enc(x) } : enc(x)))
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) : v;
+  const dec = v => Array.isArray(v) ? v.map(dec)
+    : v && typeof v === 'object' ? (Array.isArray(v.__a) && Object.keys(v).length === 1 ? dec(v.__a) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dec(x)]))) : v;
+  const toSnap = s => ({ id: s.id, exists: s.exists(), data: () => (s.exists() ? dec(s.data()) : undefined),
     metadata: { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites } });
   const qsnap = s => ({ docs: s.docs.map(toSnap), size: s.size, empty: s.empty, docChanges: () => [],
     metadata: { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites } });
-  const wrap = p => p.catch(e => { throw mapErr(e); });
+  const wrap = f => Promise.resolve().then(f).catch(e => { throw mapErr(e); });
   function docRef(path) {
     const r = fs.doc(db, path);
     return {
       id: r.id, path,
-      get: () => wrap(fs.getDoc(r)).then(toSnap),
-      set: d => wrap(fs.setDoc(r, d)),
-      update: d => wrap(fs.setDoc(r, d, { merge: true })),
-      delete: () => wrap(fs.deleteDoc(r)),
+      get: () => wrap(() => fs.getDoc(r)).then(toSnap),
+      set: d => wrap(() => fs.setDoc(r, enc(d))),
+      update: d => wrap(() => fs.setDoc(r, enc(d), { merge: true })),
+      delete: () => wrap(() => fs.deleteDoc(r)),
       acquire: async ({ holder, ttlMs = 30000 }) => {
         const lr = fs.doc(db, 'leases', path.replace(/\//g, '__'));
         try {
@@ -226,7 +231,7 @@ async function boot() {
       where: (f, op, v) => query(path, [...cons, fs.where(f, op, v)]),
       orderBy: (f, d) => query(path, [...cons, fs.orderBy(f, d || 'asc')]),
       limit: n => query(path, [...cons, fs.limit(n)]),
-      get: () => wrap(fs.getDocs(q())).then(qsnap),
+      get: () => wrap(() => fs.getDocs(q())).then(qsnap),
       onSnapshot: (next, err) => fs.onSnapshot(q(), s => next(qsnap(s)), e => err && err(mapErr(e))),
     };
   }
