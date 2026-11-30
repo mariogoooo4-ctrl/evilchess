@@ -7,6 +7,7 @@ import { firebaseConfig } from '../firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0';
 const NAME_KEY = 'evilchess.name';
+const GUEST_KEY = 'evilchess.guest';
 const BEAT_MS = 90000;
 const FRESH_MS = 200000;
 const PALETTE = ['#c2410c', '#2563eb', '#7c3aed', '#0f766e', '#be123c', '#a16207', '#4338ca', '#15803d', '#9d174d', '#0369a1'];
@@ -28,6 +29,10 @@ function authErrMsg(err) {
   if (c === 'auth/user-not-found' || c === 'auth/wrong-password' || c === 'auth/invalid-credential') return 'Incorrect email or password.';
   if (c === 'auth/too-many-requests') return 'Too many attempts. Please try again later.';
   if (c === 'auth/network-request-failed') return 'Network error. Check your connection.';
+  if (c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation') return 'This sign-in method is turned off. Enable it in Firebase → Authentication → Sign-in method.';
+  if (c === 'auth/unauthorized-domain') return 'This website is not in Firebase → Authentication → Settings → Authorized domains.';
+  if (c === 'auth/api-key-not-valid' || /api-key-not-valid/.test(c)) return 'The Firebase settings in firebase-config.js are not valid.';
+  if (c === 'setup/no-firebase') return 'Accounts are not set up yet: add your Firebase settings to firebase-config.js. You can still continue as a guest.';
   return (err && err.message) ? err.message.replace(/^Firebase:\s*/i, '').replace(/\s*\(auth\/[^)]+\)\.?$/, '') : 'Something went wrong. Please try again.';
 }
 
@@ -36,86 +41,95 @@ const ready = new Promise(r => { resolveReady = r; });
 const api = { configured, kind: configured ? 'firebase' : 'p2p', use: async name => { const ctx = await ready; return ctx ? ctx[name] || null : null; }, setName: async () => {}, signOut: async () => {} };
 window.evilPlatform = api;
 
+const ls = {
+  get: k => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} },
+  del: k => { try { localStorage.removeItem(k); } catch (_) {} },
+};
+
 if (configured) boot().catch(err => { console.warn('[Evil Chess] online play unavailable:', err); resolveReady(null); });
-else import('./p2p-platform.js').then(m => m.start(api)).then(resolveReady).catch(err => { console.warn('[Evil Chess] online play unavailable:', err); resolveReady(null); });
+else {
+  // Without Firebase there are no accounts: the form explains that, and guests play peer-to-peer.
+  if (!ls.get(GUEST_KEY)) {
+    const noAccounts = async () => { throw { code: 'setup/no-firebase' }; };
+    showAuth({ login: noAccounts, register: noAccounts, guest: async () => { ls.set(GUEST_KEY, '1'); } });
+  }
+  import('./p2p-platform.js').then(m => m.start(api)).then(resolveReady).catch(err => { console.warn('[Evil Chess] online play unavailable:', err); resolveReady(null); });
+}
 
 // ---- auth UI helpers ----
-function setupAuthUI(au, createFn, signInFn, setPersistenceFn, localP, sessionP) {
-  const overlay = document.getElementById('authOverlay');
-  const form = document.getElementById('authForm');
-  const emailIn = document.getElementById('authEmail');
-  const passIn = document.getElementById('authPass');
-  const nameIn = document.getElementById('authName');
-  const nameField = document.getElementById('nameField');
-  const errEl = document.getElementById('authErr');
-  const submitBtn = document.getElementById('authSubmit');
-  const tabLogin = document.getElementById('tabLogin');
-  const tabRegister = document.getElementById('tabRegister');
-  const authSwitch = document.getElementById('authSwitch');
-  const authFooter = document.getElementById('authFooter');
-  const rememberRow = document.getElementById('rememberRow');
-  const rememberChk = document.getElementById('authRemember');
+// Shows the login / register / guest screen. Each handler returns a promise; the screen closes when one succeeds.
+function showAuth({ login, register, guest }) {
+  const $ = id => document.getElementById(id);
+  const overlay = $('authOverlay'), form = $('authForm'), errEl = $('authErr');
+  const emailIn = $('authEmail'), passIn = $('authPass'), nameIn = $('authName');
+  const submitBtn = $('authSubmit'), guestBtn = $('authGuest');
+  const tabLogin = $('tabLogin'), tabRegister = $('tabRegister');
+  const rememberRow = $('rememberRow'), rememberChk = $('authRemember'), footer = $('authFooter');
+  const GUEST_LABEL = 'Continue as guest';
+  let isRegister = false, busy = false;
 
-  let isRegister = false;
-
+  const idleLabel = () => (isRegister ? 'Create account' : 'Login');
   function switchMode(reg) {
+    if (busy) return;
     isRegister = reg;
     tabLogin.classList.toggle('active', !reg);
     tabRegister.classList.toggle('active', reg);
-    tabLogin.setAttribute('aria-selected', !reg);
-    tabRegister.setAttribute('aria-selected', reg);
-    nameField.hidden = !reg;
-    if (rememberRow) rememberRow.hidden = reg;
-    submitBtn.textContent = reg ? 'Create account' : 'Login';
+    tabLogin.setAttribute('aria-selected', String(!reg));
+    tabRegister.setAttribute('aria-selected', String(reg));
+    $('nameField').hidden = !reg;
+    rememberRow.hidden = reg;
+    submitBtn.textContent = idleLabel();
     passIn.autocomplete = reg ? 'new-password' : 'current-password';
-    authFooter.innerHTML = reg
+    footer.innerHTML = reg
       ? 'Already have an account? <button type="button" id="authSwitch" class="auth-switch-btn">Login</button>'
       : 'No account yet? <button type="button" id="authSwitch" class="auth-switch-btn">Register</button>';
-    document.getElementById('authSwitch').addEventListener('click', () => switchMode(!isRegister));
+    $('authSwitch').onclick = () => switchMode(!isRegister);
     errEl.textContent = '';
+    (reg ? nameIn : emailIn).focus();
+  }
+  tabLogin.onclick = () => switchMode(false);
+  tabRegister.onclick = () => switchMode(true);
+  $('authSwitch').onclick = () => switchMode(!isRegister);
+
+  function setBusy(on, btn, label) {
+    busy = on;
+    for (const el of [submitBtn, guestBtn, emailIn, passIn, nameIn, rememberChk]) el.disabled = on;
+    btn.textContent = label;
   }
 
-  tabLogin.addEventListener('click', () => switchMode(false));
-  tabRegister.addEventListener('click', () => switchMode(true));
-  authSwitch.addEventListener('click', () => switchMode(!isRegister));
+  overlay.hidden = false;
+  emailIn.focus();
 
   return new Promise(resolve => {
-    async function handleSubmit(e) {
-      e.preventDefault();
-      const email = emailIn.value.trim();
-      const pass = passIn.value;
-      const name = isRegister ? (nameIn.value.replace(/\s+/g, ' ').trim().slice(0, 24)) : '';
-
-      if (!email) { errEl.textContent = 'Please enter your email.'; emailIn.focus(); return; }
-      if (!pass) { errEl.textContent = 'Please enter your password.'; passIn.focus(); return; }
-      if (isRegister && !name) { errEl.textContent = 'Please enter your name.'; nameIn.focus(); return; }
-
+    async function run(task, btn, busyLabel, idle) {
       errEl.textContent = '';
-      submitBtn.disabled = true;
-      submitBtn.textContent = isRegister ? 'Creating account…' : 'Logging in…';
-
+      setBusy(true, btn, busyLabel);
       try {
-        let cred;
-        if (isRegister) {
-          cred = await createFn(au, email, pass);
-          if (name) {
-            try { localStorage.setItem(NAME_KEY, name); } catch (_) {}
-          }
-        } else {
-          const remember = rememberChk ? rememberChk.checked : true;
-          await setPersistenceFn(au, remember ? localP : sessionP);
-          cred = await signInFn(au, email, pass);
-        }
+        const result = await task();
         overlay.hidden = true;
-        resolve(cred.user);
+        resolve(result);
       } catch (err) {
         errEl.textContent = authErrMsg(err);
-        submitBtn.disabled = false;
-        submitBtn.textContent = isRegister ? 'Create account' : 'Login';
+      } finally {
+        setBusy(false, btn, idle());
       }
     }
 
-    form.addEventListener('submit', handleSubmit);
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (busy) return;
+      const email = emailIn.value.trim();
+      const pass = passIn.value;
+      const name = nameIn.value.replace(/\s+/g, ' ').trim().slice(0, 24);
+      if (isRegister && !name) { errEl.textContent = 'Please enter your name.'; nameIn.focus(); return; }
+      if (!email) { errEl.textContent = 'Please enter your email.'; emailIn.focus(); return; }
+      if (!pass) { errEl.textContent = 'Please enter your password.'; passIn.focus(); return; }
+      if (isRegister && pass.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; passIn.focus(); return; }
+      if (isRegister) run(() => register(name, email, pass), submitBtn, 'Creating account…', idleLabel);
+      else run(() => login(email, pass, rememberChk.checked), submitBtn, 'Logging in…', idleLabel);
+    };
+    guestBtn.onclick = () => { if (!busy) run(guest, guestBtn, 'Starting…', () => GUEST_LABEL); };
   });
 }
 
@@ -127,42 +141,55 @@ async function boot() {
   const db = fs.initializeFirestore(app, { ignoreUndefinedProperties: true });
   const au = auth.getAuth(app);
 
-  // Try to restore existing session, otherwise show auth UI
+  // Restore the saved session; with none, ask the person to log in, register or continue as a guest.
   const user = await new Promise((res, rej) => {
     const stop = auth.onAuthStateChanged(au, u => {
       stop();
-      if (u) {
-        res(u);
-      } else {
-        // No session — show login/register overlay
-        setupAuthUI(au, auth.createUserWithEmailAndPassword, auth.signInWithEmailAndPassword, auth.setPersistence, auth.browserLocalPersistence, auth.browserSessionPersistence)
-          .then(res)
-          .catch(rej);
-      }
+      if (u) return res(u);
+      showAuth({
+        login: async (email, pass, remember) => {
+          await auth.setPersistence(au, remember ? auth.browserLocalPersistence : auth.browserSessionPersistence);
+          return (await auth.signInWithEmailAndPassword(au, email, pass)).user;
+        },
+        register: async (name, email, pass) => {
+          await auth.setPersistence(au, auth.browserLocalPersistence);
+          const { user: u2 } = await auth.createUserWithEmailAndPassword(au, email, pass);
+          ls.set(NAME_KEY, name);
+          await auth.updateProfile(u2, { displayName: name }).catch(() => {});
+          return u2;
+        },
+        guest: async () => (await auth.signInAnonymously(au)).user,
+      }).then(res);
     }, rej);
   });
 
   const uid = user.uid;
+  const isGuest = user.isAnonymous;
 
-  // Update header user button
+  // An account's name follows it across devices; a guest gets a placeholder they can change in the lobby.
+  if (!isGuest && user.displayName) ls.set(NAME_KEY, user.displayName.slice(0, 24));
+  else if (!myName()) ls.set(NAME_KEY, isGuest ? 'Guest ' + uid.slice(0, 4).toUpperCase() : (user.email || '').split('@')[0].slice(0, 24));
+
   const kUser = document.getElementById('kUser');
   const kUserName = document.getElementById('kUserName');
   const kUserAv = document.getElementById('kUserAv');
-  if (kUser) {
-    kUser.hidden = false;
-    const savedName = myName() || (user.displayName || user.email || '').slice(0, 18);
-    if (savedName) {
-      kUserName.textContent = savedName.slice(0, 14) + (savedName.length > 14 ? '…' : '');
-      kUserAv.textContent = savedName.slice(0, 1).toUpperCase();
-      kUserAv.style.background = colorFor(uid);
-    }
-    kUser.title = 'Sign out';
-    kUser.addEventListener('click', async () => {
-      if (!confirm('Sign out?')) return;
-      try { await auth.signOut(au); } catch (_) {}
-      location.reload();
-    });
-  }
+  const paintUser = () => {
+    const n = myName() || 'Player';
+    kUserName.textContent = n.slice(0, 14) + (n.length > 14 ? '…' : '');
+    kUserAv.textContent = n.slice(0, 1).toUpperCase();
+    kUserAv.style.background = colorFor(uid);
+  };
+  const leave = async () => {
+    ls.del(NAME_KEY);
+    try { await auth.signOut(au); } catch (_) {}
+    location.reload();
+  };
+  kUser.hidden = false;
+  kUser.title = isGuest ? 'Log in or create an account' : 'Sign out';
+  paintUser();
+  kUser.addEventListener('click', () => {
+    if (confirm(isGuest ? 'Leave guest mode to log in or create an account?' : 'Sign out?')) leave();
+  });
 
   // ---------- db: documents and queries ----------
   const toSnap = s => ({ id: s.id, exists: s.exists(), data: () => (s.exists() ? s.data() : undefined),
@@ -211,25 +238,11 @@ async function boot() {
   const meRef = fs.doc(db, 'players', uid);
   const state = { where: 'local', game: null };
 
-  // Ensure name is set: use localStorage value, then Firebase Auth displayName, then email prefix
-  if (!myName()) {
-    const fallback = (user.displayName || (user.email || '').split('@')[0] || '').slice(0, 24);
-    if (fallback) { try { localStorage.setItem(NAME_KEY, fallback); } catch (_) {} }
-  }
-
   const beat = () => fs.setDoc(meRef, { name: myName(), where: state.where, game: state.game, lastSeen: Date.now() }, { merge: true }).catch(() => {});
   beat();
   setInterval(() => { if (document.visibilityState === 'visible') beat(); }, BEAT_MS);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(); });
   addEventListener('pagehide', () => { fs.setDoc(meRef, { lastSeen: 0 }, { merge: true }).catch(() => {}); });
-
-  // Update header after name is known
-  if (kUser && myName()) {
-    const n = myName();
-    kUserName.textContent = n.slice(0, 14) + (n.length > 14 ? '…' : '');
-    kUserAv.textContent = n.slice(0, 1).toUpperCase();
-    kUserAv.style.background = colorFor(uid);
-  }
 
   const profile = id => {
     const p = cache.get(id) || {};
@@ -315,20 +328,13 @@ async function boot() {
 
   api.setName = async n => {
     n = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 24);
-    try { localStorage.setItem(NAME_KEY, n); } catch (_) {}
-    // Update header
-    if (kUser && n) {
-      kUserName.textContent = n.slice(0, 14) + (n.length > 14 ? '…' : '');
-      kUserAv.textContent = n.slice(0, 1).toUpperCase();
-      kUserAv.style.background = colorFor(uid);
-    }
+    ls.set(NAME_KEY, n);
+    paintUser();
+    if (!isGuest) auth.updateProfile(user, { displayName: n }).catch(() => {});
     await fs.setDoc(meRef, { name: n, lastSeen: Date.now() }, { merge: true });
   };
 
-  api.signOut = async () => {
-    try { await auth.signOut(au); } catch (_) {}
-    location.reload();
-  };
+  api.signOut = leave;
 
   resolveReady({ db: dbApi, user: userApi, room: roomApi });
 }
