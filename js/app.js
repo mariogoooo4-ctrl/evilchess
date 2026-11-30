@@ -17,6 +17,7 @@
   const isOnline = () => mode === 'online';
   const isBot = () => mode === 'bot';
   const WEB = window.EVIL_HOST === 'web';
+  const P2P = () => WEB && !!window.evilPlatform && window.evilPlatform.kind === 'p2p';
   const PLAT = () => (WEB ? window.evilPlatform : window.claude);
   const LV = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   const BOT = { level: 'medium', col: 'w', human: 'w', name: 'You', thinking: false, req: 0, worker: null, pending: null };
@@ -272,6 +273,7 @@
       if (!seated()) html = `Watching · <b>${esc(name(t))}</b> ${chk ? 'is in check' : 'to move'}`;
       else if (t === NET.my) html = chk ? '<b>You are in check</b>' : '<b>Your move</b>';
       else html = `Waiting for <b>${esc(oppName())}</b>${chk ? ' (in check)' : ''}`;
+      if (P2P() && seated() && !NET.peersBy.size) html += ' · connecting…';
       cls = chk ? 'hot' : t;
     }
     else {
@@ -332,7 +334,11 @@
     $('tcs').hidden = on; $('onInfo').hidden = !on;
     if (on) {
       $('onText').textContent = !NET.code ? 'Online · no game open' : `Online · ${G.tc} · ${NET.my === 'w' ? 'you play White' : NET.my === 'b' ? 'you play Black' : 'watching'}`;
-      $('tcNote').textContent = !NET.code ? 'Pick a game in the lobby.' : G.timed ? 'Both clocks run live on both screens.' : 'No clock in this game.';
+      const waitingLink = !!(NET.data && NET.data.private && seated() && !bothSeated() && !NET.data.result);
+      $('copyCur').hidden = !waitingLink;
+      $('tcNote').textContent = !NET.code ? 'Pick a game in the lobby.' :
+        waitingLink ? (P2P() ? 'Send the link to your opponent and keep this page open until they join.' : 'Send the link to your opponent.') :
+        G.timed ? 'Both clocks run live on both screens.' : 'No clock in this game.';
       return;
     }
     $('tcs').innerHTML = TCS.map(([k]) => `<button type="button" class="tc${nextTc === k ? ' next' : ''}" data-k="${k}" aria-pressed="${G.tc === k}">${k}</button>`).join('');
@@ -1311,7 +1317,7 @@
     if (!lobbyOpen) return;
     // hero
     const n = people.length;
-    $('lvCount').textContent = !NET.room ? 'See who is around and start a game.' : n ? `${n} other ${n === 1 ? 'person is' : 'people are'} here right now.` : (WEB ? 'Nobody else is here right now. Copy an invite link and send it to someone.' : 'Nobody else is here right now. Invite a colleague and they will see it when they open this page.');
+    $('lvCount').textContent = P2P() ? 'Create a game link and send it to your opponent. No accounts, no setup.' : !NET.room ? 'See who is around and start a game.' : n ? `${n} other ${n === 1 ? 'person is' : 'people are'} here right now.` : (WEB ? 'Nobody else is here right now. Copy an invite link and send it to someone.' : 'Nobody else is here right now. Invite a colleague and they will see it when they open this page.');
     $('meAv').outerHTML = av(NET.me, true).replace('class="av', 'id="meAv" class="av');
     $('meName').textContent = NET.myName || (WEB ? 'Add your name' : 'You');
     const needName = WEB && !NET.myName;
@@ -1319,6 +1325,8 @@
     $('meCard').hidden = !$('nameForm').hidden;
     if (!$('nameForm').hidden && document.activeElement !== $('nameIn')) { $('nameIn').value = NET.myName || ''; }
     $('lLink').hidden = !WEB;
+    $('lv').classList.toggle('p2p', P2P());
+    $('lLink').classList.toggle('shiny', P2P());
     $('srchNote').textContent = WEB ? 'Search finds people who have opened this site before. Anyone else: send them an invite link.' : 'The time and colour above apply to invites too. Your colleague needs access to this page: share it with them as a Contributor first.';
     $('meSub').textContent = NET.code && NET.data && !NET.data.result ? 'In a game' : 'In the lobby';
     const cur = NET.code && NET.data && !NET.data.result && mine(NET.data);
@@ -1342,6 +1350,7 @@
     $('lCreate').disabled = !can || posted;
     $('lCreate').textContent = posted ? 'Your challenge is posted' : 'Post open challenge';
     $('lLink').disabled = !can;
+    $('lLink').textContent = P2P() ? 'Create game link' : 'Copy invite link';
     const invited = new Set(out.filter(g => !g.declined).map(g => g.invitee));
     const invBtn = id => invited.has(id) ? '<button type="button" class="btn sm" disabled>Invited</button>' : `<button type="button" class="btn sm" data-inv="${esc(id)}"${can ? '' : ' disabled'}>Invite</button>`;
     $('lvFound').innerHTML = found.filter(p => p.id !== NET.me).map(p => `<div class="row">${av(p.id, people.some(x => x.id === p.id))}<span class="rt"><b>${esc(p.name || 'Someone')}</b><small>${people.some(x => x.id === p.id) ? 'Here now' : 'Sees the invite when they open this page'}</small></span>${invBtn(p.id)}</div>`).join('');
@@ -1355,16 +1364,17 @@
     const html =
       grp('Your games', active(), g => { const o = vs(g), my = g.seats.w === NET.me ? 'w' : 'b', turn = g.moves.length % 2 ? 'b' : 'w';
         return `<div class="row">${av(o, people.some(p => p.id === o))}<span class="rt"><b>You vs ${esc(nm(o) || 'opponent')}</b><small>${esc(g.tc)} · ${turn === my ? 'your move' : 'their move'} · move ${Math.max(1, Math.ceil(g.moves.length / 2))}</small></span><button type="button" class="btn sm${turn === my ? ' shiny' : ''}" data-open="${esc(g.code)}">${g.code === NET.code ? 'Back' : 'Resume'}</button></div>`; }) +
-      grp('Open challenges', openCh(), g => { const h = g.seats.w || g.seats.b, free = g.seats.w ? 'b' : 'w';
+      grp(P2P() ? 'Waiting for an opponent' : 'Open challenges', openCh(), g => { const h = g.seats.w || g.seats.b, free = g.seats.w ? 'b' : 'w';
         return mine(g) ? `<div class="row">${av(NET.me)}<span class="rt"><b>${g.private ? 'Your invite link' : 'Your challenge'}</b><small>${esc(g.tc)} · you play ${colName(free === 'w' ? 'b' : 'w')} · waiting</small></span>${g.private ? `<button type="button" class="btn sm" data-copy="${esc(g.code)}">Copy link</button>` : ''}<button type="button" class="btn sm" data-cancel="${esc(g.code)}">Remove</button></div>`
           : `<div class="row">${av(h, people.some(p => p.id === h))}<span class="rt"><b>${esc(nm(h) || 'Someone')}</b><small>${esc(g.tc)} · you play ${colName(free)} · ${ago(g.createdAt)}</small></span><button type="button" class="btn sm shiny" data-join="${esc(g.code)}"${can ? '' : ' disabled'}>Play</button></div>`; }) +
       grp('Live now', liveNow(), g => `<div class="row">${av(g.seats.w)}<span class="rt"><b>${esc(nm(g.seats.w) || 'White')} vs ${esc(nm(g.seats.b) || 'Black')}</b><small>${esc(g.tc)} · move ${Math.max(1, Math.ceil(g.moves.length / 2))}</small></span><button type="button" class="btn sm" data-open="${esc(g.code)}">Watch</button></div>`) +
       grp('Recent', recent(), g => { const o = vs(g), my = g.seats.w === NET.me ? 'w' : 'b', r = g.result || {};
         const res = r.winner ? (r.winner === my ? 'You won' : 'You lost') : 'Draw';
         return `<div class="row">${av(o)}<span class="rt"><b>${res} vs ${esc(nm(o) || 'opponent')}</b><small>${esc(String(r.reason || ''))} · ${ago(g.updatedAt || g.createdAt)}</small></span><button type="button" class="btn sm" data-open="${esc(g.code)}">Review</button></div>`; });
-    $('lvGames').innerHTML = !NET.lobbySeen ? '<p class="empty2">Loading games…</p>' : html || '<p class="empty2">No games yet. Post a challenge or invite someone.</p>';
+    $('lvGames').innerHTML = !NET.lobbySeen ? '<p class="empty2">Loading games…</p>' : html || `<p class="empty2">${P2P() ? 'No games yet. Create a game link to start.' : 'No games yet. Post a challenge or invite someone.'}</p>`;
     $('lMsg').textContent = NET.canWrite === false ? 'Your access to this page is view-only, so you can watch games but not play. Ask the owner to share it with you as a Contributor.' :
       NET.err || (WEB && !NET.myName ? 'Add your name above so other players know who you are.' : NET.note || '');
+    $('lMsg').classList.toggle('ok', !NET.err && NET.canWrite !== false && !(WEB && !NET.myName) && !!NET.note);
     hookImgs($('lv'));
   }
 
@@ -1431,6 +1441,16 @@
     if (btn) { const t = btn.textContent; btn.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { btn.textContent = t; }, 1500); }
     renderLobby();
   }
+  $('copyCur').addEventListener('click', () => { if (NET.code) copyLink(NET.code, $('copyCur')); });
+  $('codeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    let c = $('codeIn').value.trim().toLowerCase();
+    const m = c.match(/[?&]join=([a-z0-9]{4,12})/); if (m) c = m[1];
+    if (!CODE_RE.test(c)) { NET.err = 'That doesn’t look like a game code. It has 6 letters and digits.'; renderLobby(); return; }
+    if (WEB && !NET.myName) { pendingJoin = c; NET.err = 'Add your name first.'; renderLobby(); return; }
+    NET.err = ''; NET.note = P2P() ? 'Connecting to the other player…' : ''; renderLobby();
+    joinGame(c);
+  });
   $('meCard').addEventListener('click', () => { if (WEB) { editingName = true; renderLobby(); setTimeout(() => $('nameIn').focus(), 60); } });
   $('nameForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -1485,7 +1505,8 @@
       if (!l.acquired) { NET.err = 'Someone else is joining that game right now. Try again in a moment.'; renderLobby(); return; }
       const s = await ref.get();
       const d = s.exists ? s.data() : null;
-      if (!validDoc(d)) { NET.err = 'That game no longer exists.'; renderLobby(); return; }
+      if (!validDoc(d)) { NET.err = 'That game no longer exists.'; NET.note = ''; renderLobby(); return; }
+      NET.note = '';
       if (d.invitee && d.invitee !== NET.me && !mine(d)) { NET.err = 'That invitation is for someone else.'; renderLobby(); return; }
       const free = !d.seats.w ? 'w' : !d.seats.b ? 'b' : null;
       if (!free && !mine(d)) { NET.err = 'That game already has two players.'; renderLobby(); return; }
@@ -1493,7 +1514,7 @@
       const host = d.seats.w || d.seats.b;
       if (host && host !== NET.me) ping(host, code);
       openGame(code);
-    } catch (e) { netFail(e); }
+    } catch (e) { NET.note = ''; if ($('codeIn')) $('codeIn').value = code; netFail(e); }
   }
 
   function openGame(code) {
@@ -1505,7 +1526,7 @@
     G = GO = fresh('5+3'); G.code = null;
     showLobby(false); applyNames(); render({});
     clearTimeout(NET.loadT);
-    NET.loadT = setTimeout(() => { if (!NET.data && NET.code === code) { NET.err = 'Can’t reach this game yet. Check your connection.'; drawStatus(); } }, 10000);
+    NET.loadT = setTimeout(() => { if (!NET.data && NET.code === code) { NET.err = P2P() ? 'Waiting for the other player’s page. Both of you need this page open.' : 'Can’t reach this game yet. Check your connection.'; drawStatus(); } }, 10000);
     NET.unsub = NET.ref.onSnapshot(s => onGameSnap(s, false), () => { NET.err = 'Lost the connection to this game.'; drawStatus(); });
     joinRoom(code);
     where('game');
@@ -1604,7 +1625,8 @@
   }
   function netFail(e) {
     const c = e && e.code;
-    NET.err = c === 'invalid_argument' ? (WEB ? 'Not saved: the server refused it. Check the Firestore rules in the README.' : 'Not saved: your access to this page looks view-only.') :
+    NET.err = P2P() && c === 'unavailable' ? 'Couldn’t reach the other player. Their page must be open, then try again.' :
+      c === 'invalid_argument' ? (WEB ? 'Not saved: the server refused it. Check the Firestore rules in the README.' : 'Not saved: your access to this page looks view-only.') :
       c === 'quota_exceeded' ? 'Not saved: the game storage is full.' : 'Not saved: connection problem. Try that again.';
     if (c === 'invalid_argument' && !WEB) NET.canWrite = false;
     drawStatus(); renderLobby();
@@ -1676,7 +1698,7 @@
       if (NET.code !== code) { r.leave().catch(() => {}); return; }
       NET.groom = r;
       r.presence({ game: code }).catch(() => {});
-      r.onPeers(ch => { NET.peersBy = new Set(ch.peers.filter(p => !p.isMe && p.by).map(p => p.by)); drawStrips(); }, () => {});
+      r.onPeers(ch => { NET.peersBy = new Set(ch.peers.filter(p => !p.isMe && p.by).map(p => p.by)); drawStrips(); drawStatus(); }, () => {});
       r.on('poke', msg => {
         if (msg.isMe || !NET.ref || NET.code !== code) return;
         const n = msg.data && +msg.data.n;

@@ -67,6 +67,7 @@ body.online .pname{pointer-events:none}
 .llist .lempty{display:block;color:var(--dim);font-size:13px;background:none;box-shadow:none;padding:4px 0}
 .lmsg{margin:10px 0 0;font-size:13px;line-height:1.4;color:#ffb4a3}
 .lmsg:empty{display:none}
+.lmsg.ok{color:var(--mute);overflow-wrap:anywhere;user-select:all}
 .oninfo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;font-size:13px;color:var(--mute)}
 .oninfo[hidden]{display:none}
 .oninfo .btn{min-height:38px}
@@ -82,6 +83,17 @@ body.web button.me:hover{box-shadow:0 0 0 1px var(--line2)}
 .nameform{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border-radius:14px;background:var(--s2);box-shadow:0 0 0 1px rgba(255,77,46,.55)}
 .nameform label{font-size:13px;color:var(--mute);padding-left:6px}
 .nameform input{height:40px;width:14em;padding:0 12px;border:0;border-radius:10px;background:#060607;color:var(--ink);font-size:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+
+/* web: peer-to-peer lobby */
+.p2p-only,.web-only{display:none}
+body.web .web-only{display:flex}
+.lv.p2p .p2p-only{display:block}
+.lv.p2p .fb-only,.lv.p2p .l-inv,.lv.p2p .l-ppl{display:none}
+.lv.p2p{grid-template-columns:minmax(280px,440px) minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"hero hero" "new games"}
+.codeform{gap:8px;margin-top:14px}
+.codeform .search{flex:1;font-family:"Geist Mono",ui-monospace,monospace;letter-spacing:.06em}
+.codeform .btn{flex:none}
+#lLink{margin-top:10px}
 
 /* lobby view */
 .app[hidden],.lv[hidden],.btn[hidden]{display:none}
@@ -397,4 +409,5 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
   .mlist{max-height:40vh}
 }
 @media (max-width:400px){.brand span{display:none}}
+@media (max-width:680px){.lv.p2p{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "new" "games"}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

@@ -69,7 +69,7 @@
       <div class="lrow"><span>Bot</span><div class="seg" id="bLvl"></div></div>
       <div class="lrow"><span>You play</span><div class="seg" id="bCol"></div></div>
     </div>
-    <div class="oninfo" id="onInfo" hidden><span id="onText"></span><button class="btn" id="toLobby" type="button">Lobby <svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></div>
+    <div class="oninfo" id="onInfo" hidden><span id="onText"></span><button class="btn" id="copyCur" type="button" hidden>Copy link</button><button class="btn" id="toLobby" type="button">Lobby <svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></div>
     <p class="note" id="tcNote">Minutes + increment seconds per move.</p>
   </section>
 
@@ -171,13 +171,19 @@
     <div class="ph"><h2>New game</h2></div>
     <div class="lrow"><span>Time</span><div class="seg" id="lTc"></div></div>
     <div class="lrow"><span>Play as</span><div class="seg" id="lCol"></div></div>
-    <button class="btn shiny wide" id="lCreate" type="button">Post open challenge</button>
-    <p class="note">Anyone in the lobby can take an open challenge.</p>
+    <div class="fb-only">
+      <button class="btn shiny wide" id="lCreate" type="button">Post open challenge</button>
+      <p class="note">Anyone in the lobby can take an open challenge.</p>
+    </div>
     <button class="btn wide" id="lLink" type="button" hidden>Copy invite link</button>
-    <p class="sub">Invite a colleague</p>
-    <input class="search" id="lvSearch" type="search" placeholder="Search by name" autocomplete="off" aria-label="Search colleagues by name">
-    <div class="rows" id="lvFound" style="margin-top:8px"></div>
-    <p class="note" id="srchNote"></p>
+    <p class="note p2p-only">Send the link to your opponent. Your two browsers connect directly, so keep this page open until they join.</p>
+    <form class="codeform web-only" id="codeForm"><input class="search" id="codeIn" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Got a game code?" aria-label="Game code"><button class="btn" type="submit">Join</button></form>
+    <div class="fb-only">
+      <p class="sub">Invite a colleague</p>
+      <input class="search" id="lvSearch" type="search" placeholder="Search by name" autocomplete="off" aria-label="Search colleagues by name">
+      <div class="rows" id="lvFound" style="margin-top:8px"></div>
+      <p class="note" id="srchNote"></p>
+    </div>
     <p class="lmsg" id="lMsg"></p>
   </section>
   <section class="panel l-ppl" aria-label="People here now">

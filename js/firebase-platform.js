@@ -1,7 +1,8 @@
 /*
  * Evil Chess · online layer for GitHub Pages.
- * Gives the game the same small interface it uses inside Claude (db / user / room),
- * backed by Firebase: anonymous sign-in, Cloud Firestore for games and players.
+ * Gives the game the same small interface it uses inside Claude (db / user / room).
+ * With Firebase settings in firebase-config.js: full lobby (anonymous sign-in + Cloud Firestore).
+ * Without them: peer-to-peer games by invite link (see p2p-platform.js).
  */
 import { firebaseConfig } from '../firebase-config.js';
 
@@ -20,11 +21,13 @@ const mapErr = e => {
 };
 
 let resolveReady;
-const ready = configured ? new Promise(r => { resolveReady = r; }) : Promise.resolve(null);
-const api = { configured, use: async name => { const ctx = await ready; return ctx ? ctx[name] || null : null; }, setName: async () => {} };
+const ready = new Promise(r => { resolveReady = r; });
+const api = { configured, kind: configured ? 'firebase' : 'p2p', use: async name => { const ctx = await ready; return ctx ? ctx[name] || null : null; }, setName: async () => {} };
 window.evilPlatform = api;
 
 if (configured) boot().catch(err => { console.warn('[Evil Chess] online play unavailable:', err); resolveReady(null); });
+// No Firebase settings: play online peer-to-peer by invite link, nothing to set up.
+else import('./p2p-platform.js').then(m => m.start(api)).then(resolveReady).catch(err => { console.warn('[Evil Chess] online play unavailable:', err); resolveReady(null); });
 
 async function boot() {
   const [{ initializeApp }, auth, fs] = await Promise.all([
