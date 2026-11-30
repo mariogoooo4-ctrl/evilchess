@@ -175,11 +175,29 @@
     <div class="lrow"><span>Time</span><div class="seg" id="lTc"></div></div>
     <div class="lrow"><span>Play as</span><div class="seg" id="lCol"></div></div>
     <div class="fb-only">
-      <button class="btn shiny wide" id="lCreate" type="button">Post open challenge</button>
+      <button class="btn shiny wide big" id="lQuick" type="button">Play random opponent</button>
+      <div class="lsearching" id="lSearching" hidden>
+        <span class="spin" aria-hidden="true"></span>
+        <span class="rt"><b>Searching…</b><small id="lSearchSub">5+3 · 0:00</small></span>
+        <button class="btn sm" id="lQuickCancel" type="button">Cancel</button>
+      </div>
+    </div>
+    <button class="btn wide" id="lLink" type="button" hidden>Invite a friend</button>
+    <div class="lshare" id="lShare" hidden>
+      <p class="lshare-h">Send this to your friend</p>
+      <div class="lcode"><span id="lShareCode" aria-label="Game code"></span><button class="btn sm" id="lCopyCode" type="button">Copy code</button></div>
+      <div class="lshare-acts">
+        <button class="btn sm shiny" id="lCopyLink" type="button">Copy link</button>
+        <button class="btn sm" id="lNative" type="button" hidden>Share…</button>
+        <button class="btn sm" id="lShareCancel" type="button">Cancel</button>
+      </div>
+      <p class="note" id="lShareNote">Waiting for your friend. The game starts by itself when they join with the link or code.</p>
+    </div>
+    <p class="note p2p-only">Send the link to your opponent. Your two browsers connect directly, so keep this page open until they join.</p>
+    <div class="fb-only">
+      <button class="btn wide" id="lCreate" type="button">Post open challenge</button>
       <p class="note">Anyone in the lobby can take an open challenge.</p>
     </div>
-    <button class="btn wide" id="lLink" type="button" hidden>Copy invite link</button>
-    <p class="note p2p-only">Send the link to your opponent. Your two browsers connect directly, so keep this page open until they join.</p>
     <form class="codeform web-only" id="codeForm"><input class="search" id="codeIn" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Got a game code?" aria-label="Game code"><button class="btn" type="submit">Join</button></form>
     <div class="fb-only">
       <p class="sub">Invite a player</p>
