@@ -419,6 +419,76 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
   .sq .co{font-size:9px}
   .mlist{max-height:40vh}
 }
+
+/* phone play screen (chess.com / Lichess pattern): clocks on the player strips, edge-to-edge board,
+   swipeable move strip, thumb bar for the common actions, everything else in a bottom sheet */
+.sclk,.mbar{display:none}
+.sheet{position:fixed;inset:0;z-index:80}
+.sheet[hidden]{display:none}
+.sheet-scrim{position:absolute;inset:0;background:rgba(0,0,0,.62);opacity:0;transition:opacity .28s ease}
+.sheet-panel{position:absolute;left:0;right:0;bottom:0;max-height:88dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;background:var(--s1);box-shadow:0 -1px 0 var(--line2),0 -30px 60px rgba(0,0,0,.6);transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.9,.25,1)}
+.sheet.open .sheet-scrim{opacity:1}
+.sheet.open .sheet-panel{transform:none}
+.sheet-head{position:relative;display:flex;align-items:center;justify-content:space-between;padding:20px 16px 10px}
+.sheet-head h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.sheet-grab{position:absolute;left:50%;top:8px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--line2)}
+.sheet-body{overflow:auto;overscroll-behavior:contain;padding:2px 12px calc(16px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.sheet-body .panel{grid-area:auto;background:var(--s2);box-shadow:0 0 0 1px var(--line)}
+.sheet-body .panel::before{display:none}
+.sheet-body .clock{display:none}
+.sheet-body .tcs{margin-top:0}
+@media (max-width:680px){
+  .top{gap:8px;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
+  .brand span{display:none}
+  .md{height:36px;padding:0 14px}
+  .kUser{padding:0 6px}
+  .kUser span:not(.kav){display:none}
+  .status{order:3;width:100%;margin:0;padding:2px 0 0;justify-content:center;background:none;box-shadow:none;font-size:13px}
+
+  body{min-height:100dvh;display:flex;flex-direction:column}
+  .top{flex:none}
+  .app,.lv{flex:1 0 auto;width:100%}
+  .app{grid-template-areas:"stage" "moves";align-content:center;gap:6px;padding:6px 6px calc(80px + env(safe-area-inset-bottom))}
+  .stage,.sw-wrap{gap:6px}
+  .sw-wrap{width:100%}
+  .bez{padding:0;border-radius:6px;background:none;box-shadow:none}
+  .board{border-radius:4px}
+  .strip{min-height:48px;padding:2px 2px 2px 4px;gap:8px;background:none;box-shadow:none}
+  .strip .turn{display:none}
+  .pname{width:auto;max-width:9em;font-weight:600}
+  .sclk{display:block;flex:none;margin-left:auto;min-width:88px;padding:8px 10px;border-radius:10px;text-align:right;font:600 22px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:-.02em;color:var(--mute);background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,color .2s,box-shadow .2s}
+  .sclk.on{color:#0b0b0d;background:#f2f2f4;box-shadow:0 0 0 1px #fff,0 8px 22px -8px rgba(255,255,255,.45)}
+  .sclk.low.on{color:#fff;background:var(--red);box-shadow:0 0 20px -2px var(--red);animation:pulse .5s ease-in-out infinite alternate}
+  .sclk.flag{color:#fff;background:#7f1d1d}
+
+  .a-moves{min-height:0;padding:0;background:none;box-shadow:none}
+  .a-moves::before{display:none}
+  .a-moves>:not(.mlist){display:none}
+  .mlist{display:flex;align-items:center;gap:2px;flex:none;max-height:none;min-height:0;margin:0;padding:2px 0 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-behavior:smooth}
+  .mlist::-webkit-scrollbar{display:none}
+  .mlist li{display:flex;align-items:center;flex:none;background:none!important}
+  .mlist li.empty{padding:6px 8px;color:var(--dim);font-size:13px}
+  .mlist .n{padding:0 2px 0 8px;font-size:12px}
+  .mv{padding:7px 8px;font-size:14px;white-space:nowrap}
+
+  .mbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(12,12,14,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .app[hidden]~.mbar{display:none}
+  .mbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border-radius:12px;color:var(--mute);font-size:11px;font-weight:500;transition:background .12s,color .12s,transform .12s}
+  .mbar button:active{background:var(--s2);color:var(--ink);transform:scale(.94)}
+  .mbar button:disabled{opacity:.3}
+  .mbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #mbMenu{color:var(--ink)}
+  .app:not([hidden])~.toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+
+  .lv{grid-template-areas:"hero" "new" "inv" "ppl" "games";gap:10px;padding:10px 10px calc(16px + env(safe-area-inset-bottom))}
+  .lhero{padding:12px 14px;gap:12px;border-radius:16px}
+  .lhero .eye.big{display:none}
+  .lht h1{font-size:26px}
+  .lht p{font-size:13px}
+  .l-inv:has(#lvIn>.empty2:only-child),.l-ppl:has(#lvPeople>.empty2:only-child){display:none}
+  .btn.big{min-height:56px;font-size:16px}
+  .seg .tc{height:40px;flex:1}
+}
 /* desktop: the screen is the console. Nothing scrolls the page; long content scrolls inside its own panel. */
 @media (min-width:1181px) and (min-height:620px){
   body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}

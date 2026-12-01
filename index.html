@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
 <title>Evil Chess</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,7 +88,7 @@
 
   <section class="stage" aria-label="Board">
     <div class="sw-wrap" id="wrap">
-      <div class="strip" data-side="b" id="sB"><span class="chip"><svg class="pb" viewBox="0 0 100 100"><use href="#P-k"/></svg></span><i class="here" id="hB" title="Online now"></i><input class="pname" id="nB" value="Player two" aria-label="Black player name" maxlength="18"><span class="caps" id="cB"></span><span class="turn">To move</span></div>
+      <div class="strip" data-side="b" id="sB"><span class="chip"><svg class="pb" viewBox="0 0 100 100"><use href="#P-k"/></svg></span><i class="here" id="hB" title="Online now"></i><input class="pname" id="nB" value="Player two" aria-label="Black player name" maxlength="18"><span class="caps" id="cB"></span><span class="turn">To move</span><span class="sclk mono" id="scB">5:00</span></div>
       <div class="bez" id="bez">
         <div class="board" id="board" aria-label="Chessboard" tabindex="0">
           <div class="sqs" id="sqs"></div>
@@ -107,7 +108,7 @@
           </div>
         </div>
       </div>
-      <div class="strip" data-side="w" id="sW"><span class="chip"><svg class="pw" viewBox="0 0 100 100"><use href="#P-k"/></svg></span><i class="here" id="hW" title="Online now"></i><input class="pname" id="nW" value="Player one" aria-label="White player name" maxlength="18"><span class="caps" id="cW"></span><span class="turn">To move</span></div>
+      <div class="strip" data-side="w" id="sW"><span class="chip"><svg class="pw" viewBox="0 0 100 100"><use href="#P-k"/></svg></span><i class="here" id="hW" title="Online now"></i><input class="pname" id="nW" value="Player one" aria-label="White player name" maxlength="18"><span class="caps" id="cW"></span><span class="turn">To move</span><span class="sclk mono" id="scW">5:00</span></div>
     </div>
   </section>
 
@@ -151,6 +152,20 @@
     </div>
   </section>
 </main>
+<nav class="mbar" id="mbar" aria-label="Game controls">
+  <button type="button" id="mbMenu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+  <button type="button" id="mbUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Take back</span></button>
+  <button type="button" id="mbFlip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg><span>Flip</span></button>
+  <button type="button" id="mbPrev" aria-label="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg><span>Back</span></button>
+  <button type="button" id="mbNext" aria-label="Next move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span>Next</span></button>
+</nav>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-scrim" id="sheetScrim"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Game menu">
+    <div class="sheet-head"><span class="sheet-grab" aria-hidden="true"></span><h2>Game</h2><button type="button" class="btn sm" id="sheetClose">Done</button></div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
 <main class="lv" id="lv" hidden>
   <section class="lhero" aria-label="Lobby">
     <svg class="eye big" viewBox="0 0 40 24" aria-hidden="true">

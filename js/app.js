@@ -238,16 +238,17 @@
       list.innerHTML = h;
     }
     const el = list.querySelector('.cur');
-    if (G.view == null) list.scrollTop = list.scrollHeight;
+    if (G.view == null) { list.scrollTop = list.scrollHeight; list.scrollLeft = list.scrollWidth; }
     else if (el) {
       const r = el.getBoundingClientRect(), lr = list.getBoundingClientRect();
       if (r.top < lr.top) list.scrollTop -= lr.top - r.top + 8; else if (r.bottom > lr.bottom) list.scrollTop += r.bottom - lr.bottom + 8;
+      if (r.left < lr.left) list.scrollLeft -= lr.left - r.left + 16; else if (r.right > lr.right) list.scrollLeft += r.right - lr.right + 16;
     }
     const n = Math.ceil(G.moves.length / 2);
     $('plyNote').textContent = n ? `${n} move${n === 1 ? '' : 's'}` : '';
     $('res').textContent = G.result ? `${score(G.result.result)} · ${G.result.reason}` : '';
-    $('nFirst').disabled = $('nPrev').disabled = cur === 0;
-    $('nNext').disabled = $('nLast').disabled = G.view == null;
+    $('nFirst').disabled = $('nPrev').disabled = $('mbPrev').disabled = cur === 0;
+    $('nNext').disabled = $('nLast').disabled = $('mbNext').disabled = G.view == null;
   }
 
   function drawStatus() {
@@ -288,6 +289,7 @@
   function drawButtons() {
     const on = isOnline(), player = on && seated() && bothSeated() && !!NET.data && G.code === NET.data.code;
     $('undo').disabled = !G.moves.length || busy || (on && (!player || !!(NET.data && NET.data.offer))) || (isBot() && G.moves.length < (BOT.human === 'w' ? 1 : 2));
+    $('mbUndo').disabled = $('undo').disabled;
     $('hint').disabled = (on && !G.result) || !canPlay() || performance.now() < coolUntil;
     $('hint').title = on ? 'Hints are off in online games' : '';
     $('drawBtn').disabled = on ? (!player || !!G.result || !!(NET.data && NET.data.offer)) : !canPlay();
@@ -323,6 +325,11 @@
       const pl = $(c === 'w' ? 'plW' : 'plB');
       pl.classList.toggle('down', started && (!up || !!G.result));
       pl.classList.toggle('live', up && G.running && !G.paused && !G.result);
+      const sc = $(c === 'w' ? 'scW' : 'scB');
+      sc.textContent = fmt(G.clock[c]);
+      sc.classList.toggle('on', up && !G.result && !G.paused);
+      sc.classList.toggle('low', G.timed && G.clock[c] < 20000 && G.clock[c] > 0);
+      sc.classList.toggle('flag', G.timed && G.clock[c] <= 0);
     }
     $('lW').textContent = name('w'); $('lB').textContent = name('b');
   }
@@ -917,6 +924,40 @@
     $('rv').setAttribute('aria-label', open ? 'Hide evaluation' : 'Reveal evaluation');
     $('rvIco').innerHTML = open ? '<path d="M2 2l12 12M6.5 3.3A6.8 6.8 0 0 1 8 3c4.4 0 7 5 7 5a12 12 0 0 1-2 2.6M4 4.6A12 12 0 0 0 1 8s2.6 5 7 5a6.6 6.6 0 0 0 3.3-.9"/>' : '<path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z"/><circle cx="8" cy="8" r="2"/>';
   });
+
+  // Phone layout: clock, actions and settings live in a bottom sheet; a thumb bar drives the common actions.
+  const phone = matchMedia('(max-width:680px)');
+  const sheetPanels = ['.a-act', '.a-clock', '.a-set'].map(s => document.querySelector(s));
+  function placePanels() {
+    const host = phone.matches ? $('sheetBody') : $('app');
+    for (const p of sheetPanels) host.appendChild(p);
+    if (!phone.matches) closeSheet();
+  }
+  function openSheet() {
+    const s = $('sheet');
+    s.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('open')));
+    $('mbMenu').setAttribute('aria-expanded', 'true');
+    setTimeout(() => $('sheetClose').focus(), 50);
+  }
+  function closeSheet() {
+    const s = $('sheet');
+    if (s.hidden) return;
+    s.classList.remove('open');
+    $('mbMenu').setAttribute('aria-expanded', 'false');
+    setTimeout(() => { if (!s.classList.contains('open')) s.hidden = true; }, 320);
+  }
+  phone.addEventListener('change', placePanels);
+  placePanels();
+  $('mbMenu').addEventListener('click', openSheet);
+  $('sheetClose').addEventListener('click', closeSheet);
+  $('sheetScrim').addEventListener('click', closeSheet);
+  $('mbUndo').addEventListener('click', () => $('undo').click());
+  $('mbFlip').addEventListener('click', () => $('flipBtn').click());
+  $('mbPrev').addEventListener('click', () => goView(shownIdx() - 1));
+  $('mbNext').addEventListener('click', () => goView(shownIdx() + 1));
+  $('toLobby').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
 
   // Keyboard
   document.addEventListener('keydown', e => {
