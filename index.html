@@ -75,6 +75,7 @@
     </div>
     <div class="oninfo" id="onInfo" hidden><span id="onText"></span><button class="btn" id="copyCur" type="button" hidden>Copy link</button><button class="btn" id="toLobby" type="button">Lobby <svg class="chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></div>
     <p class="note" id="tcNote">Minutes + increment seconds per move.</p>
+    <button class="btn shiny wide phone-only" id="newGameBtn" type="button">Start new game</button>
   </section>
 
   <section class="panel a-set" aria-label="Board settings">
@@ -111,6 +112,13 @@
       <div class="strip" data-side="w" id="sW"><span class="chip"><svg class="pw" viewBox="0 0 100 100"><use href="#P-k"/></svg></span><i class="here" id="hW" title="Online now"></i><input class="pname" id="nW" value="Player one" aria-label="White player name" maxlength="18"><span class="caps" id="cW"></span><span class="turn">To move</span><span class="sclk mono" id="scW">5:00</span></div>
     </div>
   </section>
+
+  <nav class="tabs4" aria-label="Game menu">
+    <button type="button" id="tbOnline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Play online</span></button>
+    <button type="button" id="tbNew" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 8v8M8 12h8"/></svg><span>New game</span></button>
+    <button type="button" id="tbGame" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Game</span></button>
+    <button type="button" id="tbSettings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+  </nav>
 
   <section class="panel a-moves" aria-label="Moves">
     <div class="ph"><h2>Moves</h2><span class="note mono" id="plyNote" style="margin:0"></span></div>
@@ -152,17 +160,10 @@
     </div>
   </section>
 </main>
-<nav class="mbar" id="mbar" aria-label="Game controls">
-  <button type="button" id="mbMenu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
-  <button type="button" id="mbUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Take back</span></button>
-  <button type="button" id="mbFlip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg><span>Flip</span></button>
-  <button type="button" id="mbPrev" aria-label="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg><span>Back</span></button>
-  <button type="button" id="mbNext" aria-label="Next move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span>Next</span></button>
-</nav>
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-scrim" id="sheetScrim"></div>
   <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Game menu">
-    <div class="sheet-head"><span class="sheet-grab" aria-hidden="true"></span><h2>Game</h2><button type="button" class="btn sm" id="sheetClose">Done</button></div>
+    <div class="sheet-head"><span class="sheet-grab" aria-hidden="true"></span><h2 id="sheetTitle">Game</h2><button type="button" class="btn sm" id="sheetClose">Done</button></div>
     <div class="sheet-body" id="sheetBody"></div>
   </div>
 </div>
