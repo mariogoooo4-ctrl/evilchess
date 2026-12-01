@@ -16,3 +16,7 @@ export const firebaseConfig = {
   messagingSenderId: '637881218397',
   appId: '1:637881218397:web:71ba217a13e5d00312e4b4',
 };
+
+// App Check (Firebase console → App Check → Fraud Defense / reCAPTCHA Enterprise). The site key is public.
+// Leave empty to turn App Check off.
+export const appCheckSiteKey = '6Lcf2jsuAAAAACT_sC3MXffZg9kQsBNqg_8mzrqb';

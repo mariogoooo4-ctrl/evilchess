@@ -3,7 +3,9 @@
  * Uses Firebase Authentication (email/password) + Cloud Firestore.
  * Without Firebase settings in firebase-config.js: peer-to-peer via invite link.
  */
-import { firebaseConfig } from '../firebase-config.js';
+import * as cfg from '../firebase-config.js';
+const { firebaseConfig } = cfg;
+const appCheckSiteKey = cfg.appCheckSiteKey || '';
 
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0';
 const NAME_KEY = 'evilchess.name';
@@ -138,6 +140,13 @@ async function boot() {
     import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-auth.js`), import(`${SDK}/firebase-firestore.js`),
   ]);
   const app = initializeApp(firebaseConfig);
+  // App Check proves requests come from this site in a real browser, so a copied API key alone can't use the project.
+  if (appCheckSiteKey) {
+    try {
+      const ac = await import(`${SDK}/firebase-app-check.js`);
+      ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+    } catch (e) { console.warn('[Evil Chess] App Check unavailable:', e); }
+  }
   const db = fs.initializeFirestore(app, { ignoreUndefinedProperties: true });
   const au = auth.getAuth(app);
 
